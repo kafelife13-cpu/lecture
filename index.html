@@ -7074,13 +7074,15 @@ function renderQaPreparedSolution(week,probNum){
   if(!item){area.style.display='none';area.innerHTML='';return;}
   var answer=String(item.answer||'').trim();
   var explanation=String(item.explanation||'').trim();
+  var image=qaPdfUrl({pdf_url:item.image});
+  var imageHtml=image?'<img src="'+escHtml(image)+'" alt="'+escHtml(probNum+'번 손필기 해설. '+explanation)+'" loading="lazy" style="display:block;width:100%;margin-top:10px;border-radius:8px;border:1px solid var(--border);background:#fff">':'';
   var sourceLink=(week&&week.pdf_url&&item.page)?'<a href="'+escHtml(week.pdf_url)+'#page='+Number(item.page)+'" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;color:var(--accent);font-size:11px;font-weight:700">📄 원본 해설 '+Number(item.page)+'쪽에서 보기 →</a>':'';
   area.style.display='block';
   area.innerHTML='<details style="border:1px solid rgba(34,197,94,.35);border-radius:10px;background:var(--green-bg);overflow:hidden">'+
     '<summary style="cursor:pointer;padding:11px 13px;color:var(--green);font-size:13px;font-weight:800">📖 '+probNum+'번 정답·해설 확인</summary>'+
     '<div style="padding:0 13px 13px;border-top:1px solid rgba(34,197,94,.2)">'+
       (answer?'<div style="padding-top:10px;font-size:13px"><strong>정답:</strong> '+escHtml(answer)+'</div>':'')+
-      '<div style="margin-top:8px;font-size:12px;line-height:1.75;color:var(--text);white-space:pre-wrap">'+escHtml(explanation||'해설을 준비 중입니다.')+'</div>'+sourceLink+
+      (imageHtml||'<div style="margin-top:8px;font-size:12px;line-height:1.75;color:var(--text);white-space:pre-wrap">'+escHtml(explanation||'해설을 준비 중입니다.')+'</div>')+sourceLink+
     '</div></details>';
 }
 
