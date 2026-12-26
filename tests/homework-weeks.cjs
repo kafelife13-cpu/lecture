@@ -14,6 +14,12 @@ assert.equal(JSON.stringify(ctx.qaProblemNumbers({prob_count:2,sol_text:''})),'[
 assert.equal(JSON.stringify(ctx.qaProblemNumbers({prob_count:2,sol_text:'QA_SOLUTIONS_V1\n'+JSON.stringify({numbers:['B1','B1']})})),'[1,2]');
 console.log('PASS: QnA original labels and legacy fallback');
 
+loadFn('isClosedFinalHomework');
+const winter=n=>({name:'겨울방학 '+n+'주차 모의고사',clinic_week:'겨울방학 '+n+'주차',created_at:'2026-12-22'});
+const december=ctx.renderHomeworkEntry([winter(10),winter(1)],[]);
+assert.match(december,/open[^>]*><summary[^>]*>12월 모고 입력 · 겨울방학 1주차/);
+for(const name of ['기말대비 1주차','파이널 2차'])assert.ok(ctx.isClosedFinalHomework({name,created_at:'2026-11-22'}));
+assert.ok(!ctx.isClosedFinalHomework(winter(1)));
 const prep=ctx.renderHomeworkEntry([
  {name:'기존 6주차',clinic_week:'6주차',created_at:'2026-10-01'},
  {name:'한백고 기말대비 1주차',clinic_week:'기말대비 1주차',created_at:'2026-10-24'},

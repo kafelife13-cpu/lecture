@@ -1198,6 +1198,7 @@ input,button{font-family:var(--font)}
       <div class="panel active" id="panel-home">
         <div class="page-header"><h1>안녕하세요, <span id="home-greet-name">학생</span>님 👋</h1><p>오늘 할 일을 확인해보세요</p></div>
         <div class="student-section-cards" aria-label="학생 주요 섹션">
+          <button class="student-section-card assignments" onclick="sNav('exam','homework')"><span class="student-section-icon" aria-hidden="true">✎</span><span><strong>12월 모고 입력</strong><small>겨울방학 모의고사 오답 번호 입력</small></span><span class="student-section-arrow" aria-hidden="true">→</span></button>
           <button class="student-section-card" onclick="sNav('scores')"><span class="student-section-icon" aria-hidden="true">◎</span><span><strong>내 오답·취약 분석</strong><small>반복해서 틀린 유형과 복습할 문제</small><em>개인별 분석 · 오답 해설 · 성적표</em></span><span class="student-section-arrow" aria-hidden="true">→</span></button>
           <button class="student-section-card assignments" onclick="sNav('weekly')"><span class="student-section-icon" aria-hidden="true">✓</span><span><strong>과제수행</strong><small>과제 입력과 오답 정리, 완료 현황</small><em>OMR · 질문 · 오답 노트 · 공부 인증</em></span><span class="student-section-arrow" aria-hidden="true">→</span></button>
           <button class="student-section-card" onclick="sNav('clinic-hub')"><span class="student-section-icon" aria-hidden="true">◷</span><span><strong>클리닉</strong><small>시간 변경과 클리닉 안내, 시험지 채점</small><em>시간 변경 · 클리닉 공지 · 시험지 채점</em></span><span class="student-section-arrow" aria-hidden="true">→</span></button>
@@ -6899,7 +6900,7 @@ function selectSQaSchool(sid){
 function renderSQaWeekList(){
   var el=document.getElementById('s-qa-week-list');
   if(!el)return;
-  var weeks=qaDb.weeks.filter(function(w){return w.school_id===qaState.school;});
+  var weeks=qaDb.weeks.filter(function(w){return w.school_id===qaState.school&&!isClosedFinalHomework(w);});
   if(!weeks.length){el.innerHTML='<div style="text-align:center;color:var(--text3);font-size:13px;padding:2rem">등록된 주차가 없습니다.</div>';return;}
   el.innerHTML=qaGroupedWeeksHtml(weeks,function(w){
     var myQs=session?qaDb.questions.filter(function(q){return q.week_id===w.id&&q.student_id===session.id;}).length:0;
@@ -10727,7 +10728,11 @@ function sExamTimerStart(exam){
   if(el)el.style.display='none';
 }
 
+function isClosedFinalHomework(item){
+  return String(item.created_at).startsWith('2026-') && /기말대비|파이널/.test((item.clinic_week||'')+' '+item.name);
+}
 function sExamVisibleForStudent(exam){
+  if(exam?.category==='homework'&&isClosedFinalHomework(exam))return false;
   if(!exam||!exam.clinic_school)return true;
   const taggedSchoolId=weeklyExamSchoolId(exam.clinic_school);
   if(taggedSchoolId&&session.school_id)return taggedSchoolId===session.school_id;
@@ -10792,6 +10797,12 @@ function renderHomeworkEntry(list,responses){
     var m=month?Number(month[1]):Number(ym.slice(5,7))||new Date().getMonth()+1;
     var n=week?Number(week[1]):0,key=year+'-'+String(m).padStart(2,'0')+'-'+n;
     var prep=(label+' '+String(e.name||'')).match(/(중간|기말)\s*대비\s*(\d+)\s*주차?/);
+    if(ym==='2026-12'&&/^겨울방학/.test(label)&&/모의고사/.test(e.name)){
+      key='winter-2026-'+n;
+      if(!groups[key])groups[key]={label:'12월 모고 입력 · 겨울방학 '+n+'주차',order:year*1000+990-n,items:[]};
+      groups[key].items.unshift(e);
+      return;
+    }
     if(prep){
       key=year+'-'+prep[1]+'대비-'+prep[2];
       if(!groups[key])groups[key]={label:prep[1]+'대비 '+Number(prep[2])+'주차 과제',order:year*1000+(prep[1]==='기말'?900:800)+Number(prep[2]),items:[]};
