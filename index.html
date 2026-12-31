@@ -10731,8 +10731,25 @@ function sExamTimerStart(exam){
 function isClosedFinalHomework(item){
   return String(item.created_at).startsWith('2026-') && /기말대비|파이널/.test((item.clinic_week||'')+' '+item.name);
 }
+/* 겨울방학 과제는 이번 주차만 학생에게 보인다(2027-01-01 선생님: "주차별로 보이게, 2주차만 보여야 해").
+   1주차 = 2026-12-21(월) 0시(한국 시각)부터, 월요일 0시마다 다음 주차로 넘어간다. 교사 화면은 그대로 전부 보인다. */
+var WINTER_HOMEWORK_WEEK1_START=new Date('2026-12-21T00:00:00+09:00');
+function currentWinterHomeworkWeek(now){
+  var days=Math.floor(((now||new Date()).getTime()-WINTER_HOMEWORK_WEEK1_START.getTime())/86400000);
+  return days<0?0:Math.floor(days/7)+1;
+}
+function winterHomeworkWeek(exam){
+  var m=String(exam&&exam.clinic_week||'').match(/^겨울방학\s*(\d+)\s*주차/);
+  return m?Number(m[1]):0;
+}
+function isHiddenWinterHomework(exam,now){
+  if(!exam||exam.category!=='homework')return false;
+  var week=winterHomeworkWeek(exam);
+  return !!week&&week!==currentWinterHomeworkWeek(now);
+}
 function sExamVisibleForStudent(exam){
   if(exam?.category==='homework'&&isClosedFinalHomework(exam))return false;
+  if(isHiddenWinterHomework(exam))return false;
   if(!exam||!exam.clinic_school)return true;
   const taggedSchoolId=weeklyExamSchoolId(exam.clinic_school);
   if(taggedSchoolId&&session.school_id)return taggedSchoolId===session.school_id;
@@ -10944,7 +10961,7 @@ async function sExamOpenForGrading(examId,entryMode){
     sb.from('exam_responses').select('*').eq('exam_id',examId).eq('student_id',session.id).maybeSingle()
   ]);
   if(e1||!found){alert('시험 정보를 불러오지 못했어요.');return;}
-  if(!sExamVisibleForStudent(found)){alert('자기 학교에 등록된 시험만 채점할 수 있어요.');renderSExam();return;}
+  if(!sExamVisibleForStudent(found)){alert(isHiddenWinterHomework(found)?'이번 주차 과제가 아니에요. 이번 주차 과제만 입력할 수 있어요.':'자기 학교에 등록된 시험만 채점할 수 있어요.');renderSExam();return;}
   if(resp&&!resp.regrade_approved){
     alert('이미 제출한 시험이에요. 다시 채점하려면 선생님 승인이 필요해요.');
     renderSExam();
